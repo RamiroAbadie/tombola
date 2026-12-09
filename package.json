@@ -1,0 +1,17 @@
+{
+  "name": "tombola",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sorteos gratuitos, simples y transparentes a partir de comentarios de Instagram.",
+  "license": "SEE LICENSE IN LICENSE.md",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node src/main.js",
+    "dev": "node --watch src/main.js",
+    "test": "node --test --test-reporter=spec \"test/*.test.js\"",
+    "verify": "node scripts/verify-draw.js"
+  }
+}
