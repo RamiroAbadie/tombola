@@ -1,0 +1,82 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+
+/** Reads a .env file (KEY=VALUE per line) without overriding real env vars. */
+function loadDotEnv(file) {
+  if (!fs.existsSync(file)) return;
+  for (const line of fs.readFileSync(file, 'utf8').split(/\r?\n/)) {
+    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
+    if (!m || process.env[m[1]] !== undefined) continue;
+    process.env[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2');
+  }
+}
+
+function intEnv(env, name, fallback) {
+  const n = Number.parseInt(env[name] ?? '', 10);
+  return Number.isFinite(n) && n > 0 ? n : fallback;
+}
+
+/**
+ * Resolves the 32-byte key used to encrypt Instagram tokens at rest.
+ * In production it must come from TOKEN_ENCRYPTION_KEY; for local use a key
+ * is generated once and kept inside the data directory.
+ */
+function resolveEncryptionKey(env, dataDir, required) {
+  const raw = env.TOKEN_ENCRYPTION_KEY;
+  if (raw) {
+    const key = Buffer.from(raw, /^[0-9a-f]{64}$/i.test(raw) ? 'hex' : 'base64');
+    if (key.length !== 32) throw new Error('TOKEN_ENCRYPTION_KEY debe tener 32 bytes (64 caracteres hex o base64).');
+    return key;
+  }
+  if (required) throw new Error('Falta TOKEN_ENCRYPTION_KEY: es obligatoria en producción cuando Instagram está habilitado.');
+  if (dataDir === ':memory:') return crypto.randomBytes(32);
+  const keyFile = path.join(dataDir, '.token-key');
+  if (!fs.existsSync(keyFile)) {
+    fs.writeFileSync(keyFile, crypto.randomBytes(32).toString('hex'), { mode: 0o600 });
+    console.warn('[config] TOKEN_ENCRYPTION_KEY no definida: se generó una clave local en', keyFile);
+  }
+  return Buffer.from(fs.readFileSync(keyFile, 'utf8').trim(), 'hex');
+}
+
+export function loadConfig(overrides = {}) {
+  if (!overrides.skipDotEnv) loadDotEnv(path.resolve('.env'));
+  const env = { ...process.env, ...(overrides.env || {}) };
+  const isProd = env.NODE_ENV === 'production';
+  const port = intEnv(env, 'PORT', 3000);
+  const baseUrl = (env.PUBLIC_BASE_URL || `http://localhost:${port}`).replace(/\/+$/, '');
+  const dataDir = overrides.dataDir || env.DATA_DIR || path.resolve('data');
+  if (dataDir !== ':memory:') fs.mkdirSync(dataDir, { recursive: true });
+
+  const igAppId = env.INSTAGRAM_APP_ID || '';
+  const igAppSecret = env.INSTAGRAM_APP_SECRET || '';
+
+  return {
+    isProd,
+    port,
+    host: env.HOST || '0.0.0.0',
+    baseUrl,
+    secureCookies: baseUrl.startsWith('https://'),
+    dataDir,
+    dbFile: dataDir === ':memory:' ? ':memory:' : path.join(dataDir, 'tombola.db'),
+    trustProxy: env.TRUST_PROXY === '1',
+    encryptionKey: resolveEncryptionKey(env, dataDir, isProd && Boolean(igAppId && igAppSecret)),
+    instagram: {
+      enabled: Boolean(igAppId && igAppSecret),
+      appId: igAppId,
+      appSecret: igAppSecret,
+      graphVersion: env.INSTAGRAM_GRAPH_VERSION || 'v27.0',
+      redirectUri: `${baseUrl}/auth/instagram/callback`,
+      scopes: ['instagram_business_basic', 'instagram_business_manage_comments'],
+    },
+    retention: {
+      commentsHours: intEnv(env, 'COMMENT_RETENTION_HOURS', 48),
+      demoHours: intEnv(env, 'DEMO_RETENTION_HOURS', 24),
+      sessionDays: intEnv(env, 'SESSION_DAYS', 30),
+      drawDays: intEnv(env, 'DRAW_RETENTION_DAYS', 365),
+    },
+    contactEmail: env.CONTACT_EMAIL || '',
+    operatorName: env.OPERATOR_NAME || '',
+    ...overrides.extra,
+  };
+}
