@@ -1,3 +1,5 @@
+import { count as savedCount } from './saved.js';
+
 const ERRORS = {
   not_configured: 'La conexión con Instagram todavía no está configurada en este servidor. Probá la demo mientras tanto.',
   denied: 'Cancelaste la conexión con Instagram. Cuando quieras, probá de nuevo.',
@@ -18,6 +20,16 @@ if (error) {
   history.replaceState(null, '', '/');
 }
 
+// Results saved on this device stay reachable even without a session
+// (for example after the server restarted and lost its data).
+const showSaved = () => {
+  if (!savedCount()) return;
+  const top = $('continue-top');
+  top.href = '/app/draws';
+  top.textContent = `📱 Mis sorteos guardados (${savedCount()})`;
+  top.classList.remove('hidden');
+};
+
 fetch('/api/me', { credentials: 'same-origin' }).then((r) => r.json()).then((me) => {
   if (!me.instagramEnabled) $('not-configured').classList.remove('hidden');
   if (me.account) {
@@ -25,8 +37,8 @@ fetch('/api/me', { credentials: 'same-origin' }).then((r) => r.json()).then((me)
     btn.textContent = me.account.kind === 'demo' ? 'Continuar con la demo' : `Continuar como @${me.account.username}`;
     btn.href = '/app';
     $('continue-top').classList.remove('hidden');
-  }
-}).catch(() => {});
+  } else showSaved();
+}).catch(showSaved);
 
 $('demo').addEventListener('click', async (e) => {
   e.currentTarget.disabled = true;

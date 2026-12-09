@@ -3,7 +3,8 @@
 import { h, mount, num, sleep } from './dom.js';
 import { createConfetti } from './confetti.js';
 
-export function playShow(d, { onDone } = {}) {
+/** `actions` (optional) returns extra elements for the final screen, e.g. the save button. */
+export function playShow(d, { onDone, actions } = {}) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let skipped = false;
   let closed = false;
@@ -46,7 +47,7 @@ export function playShow(d, { onDone } = {}) {
   }
 
   async function spin(slot, finalName) {
-    const pool = d.animationNames.length ? d.animationNames : [finalName];
+    const pool = d.animationNames?.length ? d.animationNames : [finalName];
     const total = reduced ? 600 : 2600;
     const t0 = performance.now();
     slot.classList.add('spinning');
@@ -71,7 +72,9 @@ export function playShow(d, { onDone } = {}) {
       h('div.show-list', d.winners.map((w) => h('span.w', w ? `🏆 @${w}` : 'Vacante'))),
       d.alternates.length ? [h('div.show-sub', 'Suplentes'), h('div.show-list', d.alternates.map((a, i) => h('span.a', `${i + 1}. @${a}`)))] : null,
       h('div.show-sub', `Entre ${num(d.stats.participants)} participantes · ID ${d.id}`),
-      h('button.btn.btn-sun.btn-xl', { type: 'button', onclick: close, style: { marginTop: '12px' } }, 'Ver resultados'));
+      actions
+        ? h('div.show-actions', actions(), h('button.btn', { type: 'button', onclick: close }, 'Ver resultados →'))
+        : h('button.btn.btn-sun.btn-xl', { type: 'button', onclick: close, style: { marginTop: '12px' } }, 'Ver resultados'));
     skipBtn.textContent = 'Cerrar ✕';
     skipBtn.onclick = close;
     confetti.rain(reduced ? 40 : 220);

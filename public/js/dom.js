@@ -54,6 +54,9 @@ export const plural = (n, one, many) => `${num(n)} ${n === 1 ? one : many}`;
 export const TYPE_LABEL = { IMAGE: 'Foto', VIDEO: 'Video', CAROUSEL_ALBUM: 'Carrusel', REEL: 'Reel' };
 export const TYPE_EMOJI = { IMAGE: '🖼️', VIDEO: '🎬', CAROUSEL_ALBUM: '🗂️', REEL: '🎞️' };
 
+/** Short notice shown when the server's storage is temporary (EPHEMERAL_STORAGE=1). */
+export const ephemeralNote = () => h('div.banner.banner-note', { role: 'note' }, '💾 Los datos de esta instancia son temporales: guardá tus resultados.');
+
 export function toast(message, { error = false, ms = 3200 } = {}) {
   const el = h('div.toast', { class: error ? 'err' : '' }, message);
   document.getElementById('toasts').append(el);
