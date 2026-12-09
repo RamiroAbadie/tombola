@@ -97,6 +97,8 @@ export function privacyPage(cfg) {
 <li>Datos de la demostración: ${r.demoHours} horas.</li>
 <li>Token de acceso: cifrado (AES-256-GCM) y eliminado al desconectar o cuando vence.</li>
 </ul>
+${cfg.ephemeralStorage ? html`<p><strong>Almacenamiento temporal:</strong> en esta instancia todos los datos del servidor se borran cada vez que el servidor se reinicia, se actualiza o se apaga por inactividad (por ejemplo, tras unos minutos sin uso).</p>` : ''}
+<p>La app guarda en tu navegador una copia de cada resultado que abrís (ganadores, suplentes, reglas, totales y datos de integridad; nunca la lista de participantes ni los comentarios) para que puedas volver a verlo. Podés borrarla desde “Mis sorteos”.</p>
 <h2>Quién puede verlos</h2>
 <p>Solo vos, con tu sesión. Si decidís compartir el enlace público de un sorteo, se muestran ganadores, suplentes, reglas y totales; nunca los comentarios ni la lista completa de participantes. Podés desactivar el enlace cuando quieras.</p>
 <h2>Cookies</h2>

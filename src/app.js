@@ -58,6 +58,7 @@ export function createApp(config, { fetch = globalThis.fetch, sleep, demo = {}, 
     account: auth ? { username: auth.account.username, kind: auth.account.kind, accountType: auth.account.account_type, picture: auth.account.picture_url } : null,
     csrf: auth?.session.csrf || null,
     instagramEnabled: config.instagram.enabled,
+    ephemeralStorage: config.ephemeralStorage,
   }), { public: true });
 
   on('POST', '/api/demo/start', ({ res }) => {
@@ -128,6 +129,9 @@ export function createApp(config, { fetch = globalThis.fetch, sleep, demo = {}, 
     draws.drawView(db, draws.getOwnedDrawRow(db, auth.account.id, params[0]), { includePrivate: true, baseUrl: config.baseUrl }));
 
   on('POST', '/api/draws/([\\w-]+)/public', ({ auth, params, body }) => {
+    if (config.ephemeralStorage && body?.public === true) {
+      throw new draws.HttpError(409, 'En esta instancia los datos son temporales: el enlace público dejaría de funcionar cuando el servidor se apague. Compartí la imagen o el certificado.', 'ephemeral');
+    }
     draws.setPublic(db, auth.account, params[0], body?.public === true);
     return draws.drawView(db, draws.getOwnedDrawRow(db, auth.account.id, params[0]), { includePrivate: true, baseUrl: config.baseUrl });
   });
