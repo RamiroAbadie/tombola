@@ -23,9 +23,13 @@ function intEnv(env, name, fallback) {
  * is generated once and kept inside the data directory.
  */
 function resolveEncryptionKey(env, dataDir, required) {
-  const raw = env.TOKEN_ENCRYPTION_KEY;
+  const raw = (env.TOKEN_ENCRYPTION_KEY || '').trim();
   if (raw) {
-    const key = Buffer.from(raw, /^[0-9a-f]{64}$/i.test(raw) ? 'hex' : 'base64');
+    // Hex (64 chars) or base64 / base64url, padded or not. Render's `generateValue`
+    // produces a base64-encoded 256-bit value, which lands here.
+    const isHex = /^[0-9a-f]{64}$/i.test(raw);
+    if (!isHex && !/^[A-Za-z0-9+/_-]+={0,2}$/.test(raw)) throw new Error('TOKEN_ENCRYPTION_KEY debe tener 32 bytes (64 caracteres hex o base64).');
+    const key = Buffer.from(raw, isHex ? 'hex' : 'base64');
     if (key.length !== 32) throw new Error('TOKEN_ENCRYPTION_KEY debe tener 32 bytes (64 caracteres hex o base64).');
     return key;
   }
@@ -44,7 +48,9 @@ export function loadConfig(overrides = {}) {
   const env = { ...process.env, ...(overrides.env || {}) };
   const isProd = env.NODE_ENV === 'production';
   const port = intEnv(env, 'PORT', 3000);
-  const baseUrl = (env.PUBLIC_BASE_URL || `http://localhost:${port}`).replace(/\/+$/, '');
+  // On Render, RENDER_EXTERNAL_URL (e.g. https://tombola.onrender.com) is set automatically,
+  // so the OAuth redirect URI works without configuring PUBLIC_BASE_URL.
+  const baseUrl = (env.PUBLIC_BASE_URL || env.RENDER_EXTERNAL_URL || `http://localhost:${port}`).trim().replace(/\/+$/, '');
   const dataDir = overrides.dataDir || env.DATA_DIR || path.resolve('data');
   if (dataDir !== ':memory:') fs.mkdirSync(dataDir, { recursive: true });
 
@@ -60,6 +66,9 @@ export function loadConfig(overrides = {}) {
     dataDir,
     dbFile: dataDir === ':memory:' ? ':memory:' : path.join(dataDir, 'tombola.db'),
     trustProxy: env.TRUST_PROXY === '1',
+    // The data directory does not survive restarts (e.g. Render's free plan):
+    // the UI warns, nudges users to save results and disables public links.
+    ephemeralStorage: env.EPHEMERAL_STORAGE === '1' || env.EPHEMERAL_STORAGE === 'true',
     encryptionKey: resolveEncryptionKey(env, dataDir, isProd && Boolean(igAppId && igAppSecret)),
     instagram: {
       enabled: Boolean(igAppId && igAppSecret),

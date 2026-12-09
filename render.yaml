@@ -1,0 +1,38 @@
+# Blueprint de Render para una instancia personal y gratuita de Tómbola.
+# Guía paso a paso: docs/USO_PERSONAL.md
+# Referencia: https://render.com/docs/blueprint-spec
+#
+# Plan gratuito: el servicio se apaga tras 15 minutos sin tráfico, tarda alrededor
+# de un minuto en volver y su disco es efímero (la base SQLite se pierde al apagarse,
+# reiniciarse o redesplegarse). Por eso EPHEMERAL_STORAGE=1: la app avisa y ayuda a
+# guardar los resultados en el dispositivo.
+services:
+  - type: web
+    name: tombola
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    # Cada despliegue borra los datos: mejor actualizar a mano (Manual Deploy) que
+    # en medio de un sorteo. Render recomienda "off" para servicios del botón.
+    autoDeployTrigger: "off"
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Puerto en el que escucha el contenedor (el mismo del Dockerfile).
+      - key: PORT
+        value: "3000"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: EPHEMERAL_STORAGE
+        value: "1"
+      # Render genera un valor aleatorio de 256 bits en base64 (32 bytes) la primera vez.
+      - key: TOKEN_ENCRYPTION_KEY
+        generateValue: true
+      # Se completan en el panel de Render (no se guardan en el repositorio).
+      # Sin ellos la app funciona solo en modo demo.
+      - key: INSTAGRAM_APP_ID
+        sync: false
+      - key: INSTAGRAM_APP_SECRET
+        sync: false
+      # PUBLIC_BASE_URL no hace falta: la app usa RENDER_EXTERNAL_URL,
+      # que Render define solo (https://<nombre>.onrender.com).
