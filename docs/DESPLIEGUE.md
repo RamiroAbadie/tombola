@@ -7,6 +7,10 @@
 - HTTPS en un dominio: Instagram lo exige para la URL de retorno de OAuth.
 - ~100 MB de RAM y casi nada de CPU. Un servidor mínimo atiende miles de sorteos por día.
 
+## Uso personal gratuito: Render
+
+Para vos y unas pocas personas de confianza alcanza el plan gratuito de Render, con el botón **Deploy to Render** del README y el Blueprint [`render.yaml`](../render.yaml). Tiene un costo: el servicio se apaga tras 15 minutos sin visitas, tarda alrededor de un minuto en volver y su disco se borra. La app lo compensa con el modo `EPHEMERAL_STORAGE=1`. Paso a paso en **[USO_PERSONAL.md](USO_PERSONAL.md)**.
+
 ## Opción recomendada: VPS chico + Docker + Caddy
 
 ```bash

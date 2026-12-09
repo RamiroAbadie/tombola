@@ -14,6 +14,8 @@ Conectás tu cuenta con el inicio de sesión oficial de Instagram, elegís la pu
 
 > Tómbola no está afiliada, respaldada ni patrocinada por Instagram ni por Meta.
 
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/RamiroAbadie/tombola)
+
 ---
 
 ## Probarlo en 1 minuto
@@ -47,6 +49,21 @@ La demo crea una cuenta ficticia (`@tu_marca.demo`) con 6 publicaciones. Todo pa
 Los datos incluyen usuarios repetidos, comentarios duplicados, automenciones, comentarios de la propia cuenta, respuestas y un email (que no cuenta como mención). Todo resultado de la demo queda marcado como **DEMO · datos ficticios**, también en imágenes, PDF y página pública.
 
 ---
+
+## Uso personal gratis, sin VPS (Render)
+
+Para usarla vos o una persona de confianza sin pagar servidor: desplegala con el botón **Deploy to Render** (plan gratuito) y conectá tu app de Meta **en modo desarrollo**, agregando a esa persona como *Instagram Tester*. No hace falta App Review ni verificación del negocio.
+
+Guía paso a paso, pensada para quien no conoce Meta ni Render: **[docs/USO_PERSONAL.md](docs/USO_PERSONAL.md)**.
+
+En el plan gratuito el servicio se apaga tras 15 minutos sin visitas y su disco se borra. Por eso el Blueprint ([`render.yaml`](render.yaml)) activa el **modo de almacenamiento efímero** (`EPHEMERAL_STORAGE=1`):
+
+- La app avisa que los datos son temporales.
+- Al terminar la animación ofrece **💾 Guardar resultado** (certificado PDF + archivo de verificación).
+- Cada resultado queda copiado en el navegador (sin participantes ni comentarios), así se sigue viendo desde **Mis sorteos** aunque el servidor lo haya perdido.
+- El enlace público queda desactivado.
+
+`PUBLIC_BASE_URL` no hace falta en Render: se usa `RENDER_EXTERNAL_URL`.
 
 ## Conectar Instagram de verdad
 
@@ -115,7 +132,7 @@ Recalcula los hashes, vuelve a ejecutar la selección a partir de la semilla y l
 npm test
 ```
 
-Cubren: importación paginada (páginas superpuestas, hilos de respuestas, reintentos, errores de token, importaciones incompletas), detección de menciones y hashtags, duplicados, todas las reglas y sus combinaciones, cálculo de oportunidades, selección sin reemplazo, distribución ponderada, ganadores no repetidos, idempotencia con solicitudes concurrentes, aislamiento entre cuentas, OAuth (`state`, cancelación, código inválido), CSRF, cifrado de tokens, `signed_request` de Meta, integridad y detección de manipulación, enlace público sin datos privados, escape de HTML, eliminación de datos.
+Cubren: importación paginada (páginas superpuestas, hilos de respuestas, reintentos, errores de token, importaciones incompletas), detección de menciones y hashtags, duplicados, todas las reglas y sus combinaciones, cálculo de oportunidades, selección sin reemplazo, distribución ponderada, ganadores no repetidos, idempotencia con solicitudes concurrentes, aislamiento entre cuentas, OAuth (`state`, cancelación, código inválido), CSRF, cifrado de tokens, `signed_request` de Meta, integridad y detección de manipulación, enlace público sin datos privados, escape de HTML, eliminación de datos, URL y clave de Render, modo de almacenamiento efímero.
 
 ---
 
@@ -125,7 +142,7 @@ Todas las variables están documentadas en [`.env.example`](.env.example). Sin c
 
 ## Despliegue y costos
 
-Ver **[docs/DESPLIEGUE.md](docs/DESPLIEGUE.md)**: VPS con Docker + HTTPS automático, copias de seguridad, costos estimados y alternativas para no pagar servidor.
+Ver **[docs/DESPLIEGUE.md](docs/DESPLIEGUE.md)**: VPS con Docker + HTTPS automático, copias de seguridad, costos estimados y alternativas para no pagar servidor. Para uso personal gratuito: **[docs/USO_PERSONAL.md](docs/USO_PERSONAL.md)**.
 
 ---
 

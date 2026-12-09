@@ -28,6 +28,9 @@
 | Sorteo: reglas, lista congelada (usuario + oportunidades), semilla, resultado, historial | Hasta que se borre la cuenta o **365 días** (`DRAW_RETENTION_DAYS`) |
 | Datos de la demo | 24 h |
 | Sesiones | 30 días |
+| Copia del resultado **en el navegador** (localStorage): ganadores, suplentes, reglas en texto, totales, datos de integridad, miniatura y descripción de la publicación. **Nunca** la lista de participantes, los comentarios ni los nombres que pasan en la animación | Hasta que la persona la borre desde “Mis sorteos” o borre los datos del navegador (máximo 100 sorteos) |
+
+Con `EPHEMERAL_STORAGE=1` (por ejemplo, en el plan gratuito de Render) todo lo del servidor dura, además, solo hasta el próximo reinicio o apagado por inactividad. La política de privacidad de la instancia lo informa.
 
 No se guardan: likes, seguidores, mensajes, emails, IPs (salvo en memoria para el rate limit).
 
