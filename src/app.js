@@ -30,7 +30,7 @@ export function createApp(config, { fetch = globalThis.fetch, sleep, demo = {}, 
   const providerFor = async (account) => {
     if (account.kind === 'demo') return demoProv;
     const token = await accounts.getAccessToken(db, config.encryptionKey, ig, account);
-    return ig.provider(token, account.username);
+    return ig.provider(token, account.username, account.ig_user_id);
   };
 
   const setSession = (res, accountId) => {
@@ -177,7 +177,7 @@ export function createApp(config, { fetch = globalThis.fetch, sleep, demo = {}, 
 
   on('GET', '/healthz', ({ res }) => send(res, 200, { ok: true }), { page: true });
 
-  // OAuth (Instagram API with Instagram Login)
+  // OAuth: Instagram API with Instagram login, or with Unified login when INSTAGRAM_CONFIG_ID is set.
   on('GET', '/auth/instagram', ({ res }) => {
     if (!config.instagram.enabled) return redirect(res, '/?error=not_configured');
     const state = randomId(24);
@@ -194,7 +194,7 @@ export function createApp(config, { fetch = globalThis.fetch, sleep, demo = {}, 
     if (!code || code.length > 2048) return redirect(res, '/?error=state');
     try {
       const { token, expiresIn, granted } = await ig.exchangeCode(code);
-      if (granted.length && !granted.includes('instagram_business_manage_comments')) return redirect(res, '/?error=permissions');
+      if (granted.length && !granted.includes(config.instagram.scopes[1])) return redirect(res, '/?error=permissions');
       const profile = await ig.me(token);
       if (profile.accountType && !['BUSINESS', 'MEDIA_CREATOR', 'CREATOR'].includes(String(profile.accountType).toUpperCase())) return redirect(res, '/?error=personal');
       const accountId = accounts.upsertInstagramAccount(db, config.encryptionKey, profile, token, expiresIn);
@@ -202,6 +202,8 @@ export function createApp(config, { fetch = globalThis.fetch, sleep, demo = {}, 
       redirect(res, '/app');
     } catch (err) {
       log.warn?.('[oauth]', redact(err.message));
+      if (err.kind === 'personal') return redirect(res, '/?error=personal');
+      if (err.kind === 'no_account') return redirect(res, '/?error=no_account');
       redirect(res, '/?error=oauth');
     }
   }, { page: true, bucket: ['auth', 30] });

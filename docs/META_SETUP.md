@@ -1,4 +1,4 @@
-# Configurar la app en Meta (Instagram API with Instagram Login)
+# Configurar la app en Meta (Instagram API)
 
 Esta guía es para quien opera una instancia de Tómbola. Verificada contra la documentación de Meta en diciembre de 2026 (Graph API **v27.0**). Meta cambia sus paneles con frecuencia: si un nombre de menú no coincide, buscá la opción equivalente.
 
@@ -29,7 +29,25 @@ No se piden permisos de publicación, mensajes ni estadísticas.
 | Comentarios | `GET /v27.0/{media-id}/comments?fields=…,replies{…}&limit=50` (máx. 50 por página, cursor `after`) |
 | Respuestas restantes | `GET /v27.0/{comment-id}/replies` |
 
-## Paso a paso
+## Dos maneras de conectar: Instagram login o Unified login
+
+Desde fines de 2026, Meta ya no ofrece *API setup with Instagram login* a las apps nuevas: solo **API setup with Unified login** (además de la variante con Facebook, que exige página de Facebook y Tómbola no usa). Tómbola soporta las dos:
+
+| | Instagram login (apps anteriores) | Unified login (apps nuevas) |
+|---|---|---|
+| Se activa con | `INSTAGRAM_CONFIG_ID` vacío | `INSTAGRAM_CONFIG_ID` = ID de la configuración |
+| `INSTAGRAM_APP_ID` / `_SECRET` | **Instagram** app ID / secret | **Meta** app ID / secret (*Configuración → Básica*) |
+| Pantalla de conexión | `instagram.com/oauth/authorize` | `facebook.com/dialog/oauth` con `config_id` (se puede entrar con Instagram) |
+| API | `graph.instagram.com` | `graph.facebook.com` (cuenta desde `/me/assigned_instagram_accounts`) |
+| Permisos | `instagram_business_basic`, `instagram_business_manage_comments` | `instagram_basic`, `instagram_manage_comments` |
+| Token | De la persona, 60 días, la app lo renueva | De usuario del sistema del portfolio; vencimiento elegido en la configuración (recomendado: **Never**). La app no lo renueva: al vencer, se reconecta. |
+| Portfolio comercial | No hace falta | **Obligatorio** para la app, y quien conecta elige (o crea) uno propio |
+
+Para una app nueva, seguí la guía [USO_PERSONAL.md](USO_PERSONAL.md#paso-2--crear-la-app-de-meta-y-conectarla-con-render-vos) (paso 2): explica el portfolio, la configuración y qué copiar. El resto de esta página describe la variante con Instagram login; los permisos y el proceso de App Review son equivalentes con los nombres `instagram_basic` / `instagram_manage_comments`.
+
+> Fuente: documentación de Meta *Instagram API with Unified Login* (diciembre de 2026). No documenta todavía dónde se configuran los callbacks de desautorización y eliminación de datos para esta variante; Tómbola los sigue atendiendo en `/meta/deauthorize` y `/meta/data-deletion`, y la persona siempre puede borrar sus datos desde la app.
+
+## Paso a paso (Instagram login)
 
 ### 1. Crear la app
 

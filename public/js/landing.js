@@ -7,6 +7,7 @@ const ERRORS = {
   oauth: 'Instagram no pudo completar la conexión. Probá de nuevo en unos minutos.',
   permissions: 'Para sortear necesitamos permiso para leer los comentarios. Volvé a conectar y aceptá ese permiso.',
   expired: 'Tu conexión con Instagram venció o fue revocada. Volvé a conectar para seguir.',
+  no_account: 'No elegiste ninguna cuenta de Instagram al conectar. Probá de nuevo y marcá tu cuenta cuando Meta te lo pida.',
   personal: 'Tu cuenta es personal. Cambiala a profesional (es gratis): mirá “Mi cuenta es personal” más abajo.',
 };
 

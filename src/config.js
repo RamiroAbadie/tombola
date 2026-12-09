@@ -54,8 +54,13 @@ export function loadConfig(overrides = {}) {
   const dataDir = overrides.dataDir || env.DATA_DIR || path.resolve('data');
   if (dataDir !== ':memory:') fs.mkdirSync(dataDir, { recursive: true });
 
-  const igAppId = env.INSTAGRAM_APP_ID || '';
-  const igAppSecret = env.INSTAGRAM_APP_SECRET || '';
+  const igAppId = (env.INSTAGRAM_APP_ID || '').trim();
+  const igAppSecret = (env.INSTAGRAM_APP_SECRET || '').trim();
+  // With INSTAGRAM_CONFIG_ID the app uses "Instagram API with Unified login"
+  // (facebook.com dialog + graph.facebook.com, Meta app ID/secret). Without it,
+  // the classic "Instagram API with Instagram login" (Instagram app ID/secret).
+  const igConfigId = (env.INSTAGRAM_CONFIG_ID || '').trim();
+  const unified = Boolean(igConfigId);
 
   return {
     isProd,
@@ -74,9 +79,12 @@ export function loadConfig(overrides = {}) {
       enabled: Boolean(igAppId && igAppSecret),
       appId: igAppId,
       appSecret: igAppSecret,
+      login: unified ? 'unified' : 'instagram',
+      configId: igConfigId,
       graphVersion: env.INSTAGRAM_GRAPH_VERSION || 'v27.0',
       redirectUri: `${baseUrl}/auth/instagram/callback`,
-      scopes: ['instagram_business_basic', 'instagram_business_manage_comments'],
+      // Unified login takes its permissions from the configuration (config_id), not from `scope`.
+      scopes: unified ? ['instagram_basic', 'instagram_manage_comments'] : ['instagram_business_basic', 'instagram_business_manage_comments'],
     },
     retention: {
       commentsHours: intEnv(env, 'COMMENT_RETENTION_HOURS', 48),

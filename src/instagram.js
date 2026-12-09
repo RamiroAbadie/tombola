@@ -80,11 +80,17 @@ export function normalizeComment(c, parentId = null) {
   };
 }
 
+// Unified login tokens default to "never expire" and may come without expires_in.
+const NEVER_EXPIRES_S = 10 * 365 * 86_400;
+const isPersonalAccountError = (err) => err?.code === 10 && /business or creator/i.test(err.message);
+
 export const shortcodeFromUrl = (url) => String(url).match(/instagram\.com\/(?:[\w.]+\/)?(?:p|reel|reels|tv)\/([A-Za-z0-9_-]+)/)?.[1] || null;
 
 export class InstagramClient {
   constructor(config, { fetch = globalThis.fetch, sleep } = {}) {
     this.cfg = config.instagram;
+    this.unified = this.cfg.login === 'unified';
+    this.graphHost = this.unified ? 'graph.facebook.com' : 'graph.instagram.com';
     this.fetch = fetch;
     this.sleep = sleep;
     this.fieldLevel = { media: 0, comments: 0 };
@@ -103,7 +109,7 @@ export class InstagramClient {
   }
 
   #graphUrl(path, params, token) {
-    const url = new URL(`https://graph.instagram.com/${this.cfg.graphVersion}/${path}`);
+    const url = new URL(`https://${this.graphHost}/${this.cfg.graphVersion}/${path}`);
     for (const [k, v] of Object.entries(params)) if (v != null) url.searchParams.set(k, v);
     url.searchParams.set('access_token', token);
     return url;
@@ -125,7 +131,21 @@ export class InstagramClient {
     }
   }
 
+  /** Tokens can be extended (Instagram login only; Unified login tokens are managed by Meta). */
+  get canRefresh() { return !this.unified; }
+
   authorizeUrl(state) {
+    if (this.unified) {
+      // Permissions come from the configuration: `scope` must not be sent with config_id.
+      const url = new URL('https://www.facebook.com/dialog/oauth');
+      url.searchParams.set('client_id', this.cfg.appId);
+      url.searchParams.set('config_id', this.cfg.configId);
+      url.searchParams.set('redirect_uri', this.cfg.redirectUri);
+      url.searchParams.set('response_type', 'code');
+      url.searchParams.set('override_default_response_type', 'true');
+      url.searchParams.set('state', state);
+      return url.toString();
+    }
     const url = new URL('https://www.instagram.com/oauth/authorize');
     url.searchParams.set('client_id', this.cfg.appId);
     url.searchParams.set('redirect_uri', this.cfg.redirectUri);
@@ -135,8 +155,22 @@ export class InstagramClient {
     return url.toString();
   }
 
-  /** code -> short-lived token -> long-lived token (60 days). */
+  /**
+   * Instagram login: code -> short-lived token -> long-lived token (60 days).
+   * Unified login: code -> business integration system user token (expiry set in the configuration).
+   */
   async exchangeCode(code) {
+    if (this.unified) {
+      const url = new URL(`https://graph.facebook.com/${this.cfg.graphVersion}/oauth/access_token`);
+      url.searchParams.set('client_id', this.cfg.appId);
+      url.searchParams.set('client_secret', this.cfg.appSecret);
+      url.searchParams.set('redirect_uri', this.cfg.redirectUri);
+      url.searchParams.set('code', code.replace(/#_$/, ''));
+      const r = await this.#call(url);
+      if (!r?.access_token) throw new ApiError('Meta no devolvió un token.');
+      const expiresIn = Number(r.expires_in) > 0 ? Number(r.expires_in) : NEVER_EXPIRES_S;
+      return { token: r.access_token, expiresIn, granted: [] };
+    }
     const form = new URLSearchParams({
       client_id: this.cfg.appId,
       client_secret: this.cfg.appSecret,
@@ -157,6 +191,7 @@ export class InstagramClient {
   }
 
   async refresh(token) {
+    if (this.unified) throw new ApiError('Los tokens de Unified login no se renuevan desde la app.');
     const url = new URL('https://graph.instagram.com/refresh_access_token');
     url.searchParams.set('grant_type', 'ig_refresh_token');
     url.searchParams.set('access_token', token);
@@ -165,6 +200,7 @@ export class InstagramClient {
   }
 
   async me(token) {
+    if (this.unified) return this.#unifiedMe(token);
     const r = await this.#get('me', { fields: 'id,user_id,username,account_type,profile_picture_url' }, token);
     const d = Array.isArray(r.data) ? r.data[0] : r;
     return {
@@ -176,13 +212,43 @@ export class InstagramClient {
     };
   }
 
+  /**
+   * With a system user token, /me is the business integration system user: the
+   * Instagram professional account comes from /me/assigned_instagram_accounts.
+   */
+  async #unifiedMe(token) {
+    const [self, assigned] = await Promise.all([
+      this.#get('me', { fields: 'id' }, token),
+      this.#get('me/assigned_instagram_accounts', { fields: 'id,username' }, token),
+    ]);
+    const acc = (assigned.data || [])[0];
+    if (!acc?.id) throw new ApiError('No se eligió ninguna cuenta de Instagram al conectar.', { kind: 'no_account' });
+    let details = {};
+    try {
+      details = await this.#get(encodeURIComponent(acc.id), { fields: 'id,username,profile_picture_url' }, token);
+      // Reading media tells apart personal accounts (error #10) right away instead of on the first import.
+      await this.#get(`${encodeURIComponent(acc.id)}/media`, { fields: 'id', limit: 1 }, token);
+    } catch (err) {
+      if (isPersonalAccountError(err)) throw new ApiError(err.message, { kind: 'personal', code: err.code });
+      if (err.kind === 'token') throw err;
+    }
+    return {
+      scopedId: self.id ? String(self.id) : null,
+      userId: String(acc.id),
+      username: String(details.username || acc.username || '').toLowerCase(),
+      accountType: null,
+      picture: details.profile_picture_url || null,
+    };
+  }
+
   /** Provider for a connected account. */
-  provider(token, ownerUsername) {
+  provider(token, ownerUsername, igUserId) {
     const api = this;
+    const mediaPath = api.unified ? `${encodeURIComponent(igUserId)}/media` : 'me/media';
     return {
       kind: 'instagram',
       async listMedia({ after } = {}) {
-        const r = await api.#getFields('media', MEDIA_FIELDS, 'me/media', { limit: 24, after }, token);
+        const r = await api.#getFields('media', MEDIA_FIELDS, mediaPath, { limit: 24, after }, token);
         return { items: (r.data || []).map(normalizeMedia), next: r.paging?.next ? r.paging.cursors?.after || null : null };
       },
       async getMedia(id) {

@@ -54,33 +54,61 @@ No tenés que configurar nada más en Render:
 
 ## Paso 2 · Crear la app de Meta y conectarla con Render (vos)
 
-La guía detallada está en **[META_SETUP.md](META_SETUP.md)**. Acá va el resumen, con lo que cambia para Render: donde esa guía dice `https://tu-dominio.com`, usá **tu URL de Render**.
+> **Desde fines de 2026 Meta cambió esta parte.** A las apps nuevas ya no les ofrece *API setup with Instagram login*: solo **API setup with Unified login** (inicio de sesión unificado) y la variante con Facebook, que exige página de Facebook y no sirve para Tómbola. Tómbola funciona con el unificado cuando se define `INSTAGRAM_CONFIG_ID`. Si tu app de Meta es anterior y todavía tiene *API setup with Instagram login*, seguí [META_SETUP.md](META_SETUP.md) sin `INSTAGRAM_CONFIG_ID`.
+
+Durante todo este paso, `TU-URL` es tu URL de Render, sin barra al final.
+
+### 2.1 · Crear un portfolio comercial (gratis)
+
+El inicio de sesión unificado exige que la app pertenezca a un **portfolio comercial** (*business portfolio*). Crearlo es gratis y **no** implica verificar el negocio: eso solo se pide para abrir la app a cualquier cuenta.
+
+1. Entrá a <https://business.facebook.com> (Meta Business Suite) y elegí **Crear un portfolio comercial**.
+2. Completá un nombre (por ejemplo “Tómbola personal”), tu nombre y tu correo. Confirmá el correo.
+3. Salteá todo lo demás: conectar páginas, Instagram, anuncios, verificación.
+
+> Si tu cuenta de Facebook es nueva, Meta puede responder *“Cuenta de Facebook demasiado nueva para crear una cuenta comercial”*. Hay que esperar (a veces unas horas, a veces más). No crees otra cuenta para esquivarlo.
+
+### 2.2 · Crear la app
 
 1. Entrá a <https://developers.facebook.com/apps> con tu cuenta de Facebook. Si es la primera vez, te pide registrarte como desarrollador (es gratis).
-2. **Crear app**:
-   - Nombre, por ejemplo “Tómbola personal”, y tu correo.
-   - Caso de uso: el de **Instagram** (*administrar mensajes y contenido en Instagram*).
-   - Si te ofrece conectar un **portfolio comercial** (*business portfolio*), podés saltearlo: según Meta, solo hace falta para **publicar** la app, y vos la vas a dejar en desarrollo.
-   - Tipo de app: **Negocio (Business)**. Meta exige este tipo para usar el producto Instagram.
-3. En el menú de la app: **Instagram → API setup with Instagram login** (*configuración de la API con inicio de sesión de Instagram*).
-4. Copiá el **Instagram app ID** y el **Instagram app secret**. Ojo: no son el ID ni la clave secreta de la app de Facebook que aparecen en otras pantallas.
-5. En la misma pantalla, buscá **Set up Instagram business login** → **Business login settings** y completá:
+2. **Crear app**: un nombre (por ejemplo “Tómbola personal”), tu correo y el caso de uso de **Instagram** (*Administrar mensajes y contenido en Instagram*). Si te pregunta el tipo, **Negocio (Business)**.
+3. Entrá a **Casos de uso → Administrar mensajes y contenido en Instagram → Personalizar**.
+4. En **Permisos y funciones**, tocá **Agregar** en `instagram_basic` e `instagram_manage_comments`. Los demás no hacen falta.
+5. Abrí **API setup with Unified login** y elegí tu portfolio en **+ Portfolio comercial**.
 
-   | Campo | Valor |
-   |---|---|
-   | OAuth redirect URIs | `https://TU-URL-DE-RENDER/auth/instagram/callback` |
-   | Deauthorize callback URL | `https://TU-URL-DE-RENDER/meta/deauthorize` |
-   | Data deletion request URL | `https://TU-URL-DE-RENDER/meta/data-deletion` |
+### 2.3 · Crear la configuración de inicio de sesión
 
-   La primera tiene que coincidir **exactamente**: `https`, sin barra al final del dominio y con la ruta completa.
-6. Guardá los cambios en Meta.
-7. Volvé a Render → servicio **tombola** → **Environment**. Completá (o reemplazá `pendiente`):
-   - `INSTAGRAM_APP_ID` = el Instagram app ID
-   - `INSTAGRAM_APP_SECRET` = el Instagram app secret
+En **API setup with Unified login**, buscá **Configure your app** (*Configurar tu app*) → **Create new configuration** (*Crear configuración*):
 
-   Guardá y elegí la opción que redespliega el servicio (por ejemplo, **Save, rebuild, and deploy**).
-8. Opcional: agregá en **Environment** `OPERATOR_NAME` (tu nombre) y `CONTACT_EMAIL` (un correo de contacto). Aparecen en la política de privacidad de tu instancia.
-9. Probá vos primero: tu propia cuenta de Instagram, si es profesional, también tiene que estar agregada como evaluadora (paso 3). Si querés probar antes con la tuya, agregala, aceptá la invitación y tocá **Conectar Instagram y empezar**.
+| Opción | Qué elegir |
+|---|---|
+| Tipo de token | **System-user access token** (token de usuario del sistema) |
+| Vencimiento del token | **Never** (nunca). Con un vencimiento, cuando se cumpla tu amiga tiene que volver a conectar. |
+| Activos | **Cuenta de Instagram**. La cuenta publicitaria no hace falta: si se puede, desmarcala. |
+| Permisos | `instagram_basic` e `instagram_manage_comments`. Si Meta deja quitar los otros (mensajes, publicar, anuncios), quitalos. Si alguno es obligatorio, dejalo: Tómbola igual solo lee. |
+| Redirect URL | `TU-URL/auth/instagram/callback` |
+
+Guardá. Meta le asigna un **ID de configuración** (*config_id*, un número largo, que también aparece dentro de la *Login URL* como `config_id=...`). **Copialo.** No es secreto.
+
+### 2.4 · Copiar el ID y la clave de la app
+
+Con el inicio de sesión unificado se usan los datos **de la app de Meta**, no los de Instagram:
+
+1. **Configuración de la app → Básica**.
+2. Copiá el **Identificador de la app** (*App ID*) y la **Clave secreta de la app** (*App secret*, tocá **Mostrar**).
+3. En esa misma pantalla, si aparecen, completá la **URL de la política de privacidad** (`TU-URL/privacidad`), las **condiciones del servicio** (`TU-URL/terminos`) y la **eliminación de datos** (`TU-URL/meta/data-deletion`). Guardá.
+
+### 2.5 · Cargar los datos en Render
+
+1. Render → servicio **tombola** → **Environment**.
+2. Completá (o reemplazá `pendiente`):
+   - `INSTAGRAM_APP_ID` = el **App ID** de la app de Meta (2.4)
+   - `INSTAGRAM_APP_SECRET` = la **App secret** de la app de Meta (2.4)
+   - `INSTAGRAM_CONFIG_ID` = el **ID de configuración** (2.3). Si la variable no existe, agregala con **+ Add**.
+3. Opcional: `OPERATOR_NAME` (tu nombre) y `CONTACT_EMAIL` (un correo de contacto). Aparecen en la política de privacidad.
+4. Guardá con la opción que redespliega (por ejemplo, **Save, rebuild, and deploy**).
+
+Para comprobarlo, abrí `TU-URL` y tocá **Conectar Instagram y empezar**: tiene que abrirse la pantalla de Meta para conectar. Si aparece un error de *redirect URI*, la Redirect URL de 2.3 no coincide exactamente.
 
 > La app queda **en modo desarrollo**. No la pases a “Activa/Live” ni pidas App Review: para este uso no hace falta.
 
@@ -94,7 +122,7 @@ La guía detallada está en **[META_SETUP.md](META_SETUP.md)**. Acá va el resum
 2. **Add People** (*Agregar personas*) → elegí **Instagram Tester** (*evaluador de Instagram*).
 3. Escribí el **usuario de Instagram** de tu amiga y confirmá. Queda como invitación pendiente.
 
-   Según Meta, también podés agregar cuentas desde **Instagram → API setup with Instagram login**.
+   Según Meta, también podés invitar la cuenta desde **API setup with Unified login → Generate access tokens → Add account**.
 
 **Ella, en Instagram:**
 
@@ -126,7 +154,13 @@ En la app de Instagram del celular:
 ## Paso 5 · Qué esperar al usarla (para contarle a tu amiga)
 
 1. **Pasale tu URL de Render.** Conviene que la abra **un minuto antes** de sortear: si el servicio estaba dormido, tarda alrededor de un minuto en despertar. Mientras tanto puede ver una pantalla de carga de Render. Es normal.
-2. Toca **Conectar Instagram y empezar** y acepta los permisos. Solo son de lectura: Tómbola nunca publica ni borra nada.
+2. Toca **Conectar Instagram y empezar**. Se abre una pantalla de Meta donde:
+   - entra **con su usuario de Instagram** (o con Facebook, si prefiere);
+   - elige o **crea un portfolio comercial**. Meta lo pide con el inicio de sesión unificado: es gratis y alcanza con un nombre;
+   - **marca su cuenta de Instagram**;
+   - acepta los permisos. Solo son de lectura: Tómbola nunca publica ni borra nada.
+
+   > Según Meta, quien prueba una app en desarrollo tiene que tener un rol en la app (por eso es *Instagram Tester*) y control total del portfolio que elige. Lo más simple es que cree uno propio en ese momento.
 3. Si deja la app quieta **más de 15 minutos**, el servidor se apaga y se borra la sesión. Al volver, la app le pide **reconectar**: es un toque y no pierde lo guardado en su navegador. Si estaba a mitad de configurar un sorteo, tiene que volver a importar los comentarios.
 4. **Al terminar la animación, tocar 💾 Guardar resultado.** Baja dos archivos: primero el **certificado PDF** y, con un **segundo toque**, el **archivo de verificación** (.json). Los navegadores piden un toque por cada descarga para no bloquear la segunda. Esos archivos son el respaldo definitivo.
 5. El resultado también queda guardado **en ese navegador**: desde **Mis sorteos** (o desde la portada, en “📱 Mis sorteos guardados”) se puede volver a ver aunque el servidor ya no lo tenga. En esa copia se pueden ver ganadores, suplentes, reglas y datos de integridad, copiar los ganadores y bajar las **imágenes para post e historia**. **No** se puede descalificar ni bajar el PDF o el archivo de verificación, porque eso necesita el servidor. Por eso conviene guardar el resultado apenas termina.
@@ -141,6 +175,7 @@ En la app de Instagram del celular:
 | Instagram muestra un error de *redirect URI* | La URI del paso 2.5 no coincide exactamente con tu URL de Render + `/auth/instagram/callback`. |
 | Instagram no deja conectar la cuenta de tu amiga | ¿Aceptó la invitación de evaluadora (paso 3)? ¿La cuenta es profesional (paso 4) y pública? |
 | “Tu cuenta es personal” | Falta el paso 4. |
+| “No elegiste ninguna cuenta de Instagram” | En la pantalla de Meta hay que marcar la cuenta de Instagram. Que vuelva a conectar. |
 | Tarda mucho en abrir | Es el arranque en frío: esperá alrededor de un minuto. |
 | “Tu sesión terminó” | El servidor se apagó o se reinició. Reconectá; los resultados guardados siguen en **Mis sorteos**. |
 

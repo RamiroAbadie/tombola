@@ -58,7 +58,7 @@ export async function getAccessToken(db, key, ig, account) {
   let token = decrypt(key, account.token_enc);
   const oldEnough = now - account.token_refreshed_at > DAY;
   const closeToExpiry = account.token_expires_at - now < 20 * DAY;
-  if (oldEnough && closeToExpiry) {
+  if (ig.canRefresh !== false && oldEnough && closeToExpiry) {
     try {
       const r = await ig.refresh(token);
       token = r.token;

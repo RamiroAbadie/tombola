@@ -89,7 +89,7 @@ export function privacyPage(cfg) {
 <li><strong>De los comentarios</strong> de la publicación elegida: identificador, nombre de usuario de quien comenta, texto, fecha y si es una respuesta. Solo para aplicar las reglas y elegir ganadores.</li>
 <li><strong>Del sorteo</strong>: reglas, lista de participantes con sus oportunidades, ganadores, suplentes y datos de integridad.</li>
 </ul>
-<p>Usamos únicamente la API oficial de Instagram con los permisos <code>instagram_business_basic</code> e <code>instagram_business_manage_comments</code>. Solo leemos: Tómbola nunca publica, comenta, responde ni borra nada en tu cuenta.</p>
+<p>Usamos únicamente la API oficial de Instagram con los permisos <code>${cfg.instagram.scopes[0]}</code> e <code>${cfg.instagram.scopes[1]}</code>. Solo leemos: Tómbola nunca publica, comenta, responde ni borra nada en tu cuenta.</p>
 <h2>Cuánto tiempo los guardamos</h2>
 <ul>
 <li>Comentarios importados: se borran automáticamente ${r.commentsHours} horas después de la última importación.</li>

@@ -34,5 +34,10 @@ services:
         sync: false
       - key: INSTAGRAM_APP_SECRET
         sync: false
+      # ID de la configuración de "API setup with Unified login" (apps de Meta nuevas).
+      # Con él, INSTAGRAM_APP_ID / _SECRET son el App ID y App secret de la app de Meta.
+      # Vacío: se usa "API setup with Instagram login" (apps anteriores). Ver docs/USO_PERSONAL.md.
+      - key: INSTAGRAM_CONFIG_ID
+        sync: false
       # PUBLIC_BASE_URL no hace falta: la app usa RENDER_EXTERNAL_URL,
       # que Render define solo (https://<nombre>.onrender.com).

@@ -68,7 +68,7 @@ En el plan gratuito el servicio se apaga tras 15 minutos sin visitas y su disco 
 ## Conectar Instagram de verdad
 
 1. Creá la app en Meta y configurala: **[docs/META_SETUP.md](docs/META_SETUP.md)** (paso a paso, permisos, App Review).
-2. Copiá `.env.example` a `.env` y completá `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET`, `PUBLIC_BASE_URL` y `TOKEN_ENCRYPTION_KEY`.
+2. Copiá `.env.example` a `.env` y completá `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET`, `PUBLIC_BASE_URL` y `TOKEN_ENCRYPTION_KEY`. Si tu app de Meta usa *Unified login* (las apps nuevas desde fines de 2026), también `INSTAGRAM_CONFIG_ID`.
 3. `npm start` (o `docker compose up -d --build`).
 
 Instagram exige HTTPS en la URL de retorno de OAuth, así que para la integración real necesitás un dominio con HTTPS (ver [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md)).
@@ -84,7 +84,7 @@ Instagram exige HTTPS en la URL de retorno de OAuth, así que para la integraci�
 - Saber quién **sigue** a la cuenta o quién dio **“me gusta”**. Esas condiciones se cargan como *verificación manual*: se revisan después del sorteo y, si un ganador no cumple, se lo descalifica y pasa el suplente (queda registrado).
 - Leer comentarios de **cuentas personales** o de publicaciones de **otras cuentas**: solo las publicaciones de la cuenta conectada.
 - Leer comentarios **ocultos/restringidos**, de contenido con restricción de edad, o de vivos que ya terminaron. Por eso el total importado puede ser menor que el contador de Instagram; la app lo indica.
-- Con *Instagram API with Instagram Login*, algunos campos (como la descripción de la publicación) pueden no estar disponibles según la versión: la app degrada sin romperse.
+- Según la variante de login de Meta, algunos campos (como la descripción de la publicación) pueden no estar disponibles según la versión: la app degrada sin romperse.
 
 ---
 
