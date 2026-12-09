@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tómbola · Sorteos gratis para Instagram</title>
+<meta name="description" content="Sorteá entre los comentarios de tus publicaciones de Instagram en un minuto. Gratis, sin registrarte y con resultados verificables.">
+<meta property="og:title" content="Tómbola · Sorteos gratis para Instagram">
+<meta property="og:description" content="Sorteá entre los comentarios de tus publicaciones en un minuto. Gratis y sin registrarte.">
+<meta name="theme-color" content="#FF5B2E">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/styles.css">
+<script type="module" src="/js/landing.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/"><img src="/favicon.svg" alt="" width="32" height="32"><span>Tómbola</span></a>
+  <a class="btn btn-sm btn-ghost hidden" id="continue-top" href="/app">Mis sorteos</a>
+</header>
+
+<main class="wrap">
+  <div id="alert" class="banner banner-error hidden" role="alert"></div>
+
+  <section class="hero">
+    <div>
+      <p class="eyebrow">Gratis · Sin registrarte · Sin publicidad</p>
+      <h1>Sorteá entre los comentarios de tu Instagram <span class="hl">en un minuto</span>.</h1>
+      <p class="lead">Elegí la publicación, ajustá las reglas si querés y mostrá al ganador con una animación lista para grabar.</p>
+      <div class="cta-stack">
+        <a class="btn btn-primary btn-xl" id="connect" href="/auth/instagram">Conectar Instagram y empezar</a>
+        <button class="btn btn-ghost" id="demo" type="button">Probar una demo sin conectar →</button>
+      </div>
+      <p class="hint hidden" id="not-configured">La conexión con Instagram todavía no está configurada en este servidor. Podés probar todo con la demo.</p>
+      <div class="trust">
+        <span>🔒 Solo lectura</span><span>🚫 No publicamos nada</span><span>🧾 Resultado verificable</span>
+      </div>
+    </div>
+    <div class="hero-visual" aria-hidden="true">
+      <span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span>
+      <div class="ticket">
+        <p class="eyebrow">Ganador</p>
+        <div class="roll"><ul><li>@luna.viajera</li><li>@mate_dulce</li><li>@tito.groso</li><li>@sofi_zen</li><li>@cami.feliz 🎉</li></ul></div>
+        <div class="meta"><span>1.248 participantes</span><span>#7HQ4</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="steps" aria-label="Cómo funciona">
+    <div class="step"><span class="num">1</span><div><h3>Conectá tu cuenta</h3><p>Con el inicio de sesión oficial de Instagram. Sin crear usuario ni contraseña.</p></div></div>
+    <div class="step"><span class="num">2</span><div><h3>Elegí la publicación</h3><p>Importamos todos los comentarios y te mostramos quién participa.</p></div></div>
+    <div class="step"><span class="num">3</span><div><h3>Sorteá y compartí</h3><p>Animación, imagen para historias, certificado y enlace público.</p></div></div>
+  </section>
+
+  <section class="card faq" aria-label="Preguntas frecuentes">
+    <h2>Preguntas rápidas</h2>
+    <details>
+      <summary>Mi cuenta es personal, ¿puedo usarla?</summary>
+      <p>Instagram solo permite esta conexión a cuentas <strong>profesionales</strong> (de creador o de empresa). Cambiar es gratis, toma un minuto y se puede revertir:</p>
+      <ol>
+        <li>En Instagram, entrá a tu perfil → menú ☰ → <strong>Configuración y actividad</strong>.</li>
+        <li>Tocá <strong>Tipo de cuenta y herramientas</strong> → <strong>Cambiar a cuenta profesional</strong>.</li>
+        <li>Elegí <strong>Creador</strong> y una categoría. Listo: volvé acá y conectá.</li>
+      </ol>
+    </details>
+    <details>
+      <summary>¿Es realmente gratis?</summary>
+      <p>Sí. Sin planes, sin límites ocultos y sin publicidad. Es un proyecto abierto pensado para ayudar a creadores.</p>
+    </details>
+    <details>
+      <summary>¿Pueden verificar si los participantes me siguen o dieron “me gusta”?</summary>
+      <p>No: la API oficial de Instagram no informa quién sigue a una cuenta ni quién dio “me gusta”. Podés agregar esas condiciones como <em>verificación manual</em>, revisarlas después del sorteo y, si alguien no cumple, pasar al siguiente suplente. Todo queda registrado.</p>
+    </details>
+    <details>
+      <summary>¿Cómo sé que el sorteo es justo?</summary>
+      <p>Los ganadores se eligen en el servidor con un generador criptográfico antes de cualquier animación. Se congelan las reglas y la lista de participantes, y el resultado se guarda con huellas SHA-256 que podés verificar con el certificado.</p>
+    </details>
+    <details>
+      <summary>¿Qué hacen con mis datos?</summary>
+      <p>Solo leemos lo necesario para el sorteo. Los comentarios se borran solos en 48 horas y podés eliminar todo cuando quieras. <a href="/privacidad">Política de privacidad</a>.</p>
+    </details>
+  </section>
+</main>
+
+<footer class="footer">
+  <a href="/privacidad">Privacidad</a><a href="/terminos">Términos</a><a href="/eliminar-datos">Eliminar mis datos</a>
+  <span>Tómbola no está afiliada a Instagram ni a Meta.</span>
+</footer>
+</body>
+</html>
