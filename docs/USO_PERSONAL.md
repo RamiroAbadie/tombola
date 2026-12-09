@@ -18,7 +18,7 @@ Esta guía es para tener tu propia Tómbola **sin pagar servidor** y que una per
 |---|---|
 | El servicio **se apaga tras 15 minutos sin visitas** | Normal: se vuelve a encender solo con la próxima visita. |
 | **Tarda alrededor de un minuto** en volver a arrancar | La primera carga después de un rato es lenta. Esperá, no hace falta recargar varias veces. |
-| El disco es **efímero**: todo lo guardado en el servidor **se borra** al apagarse, reiniciarse o actualizarse | Sesiones, comentarios importados y sorteos del servidor desaparecen. Por eso la app avisa y ayuda a **guardar los resultados** (ver el paso 5). |
+| El disco es **efímero**: todo lo guardado en el servidor **se borra** al apagarse, reiniciarse o actualizarse | Comentarios importados y sorteos del servidor desaparecen. Por eso la app avisa y ayuda a **guardar los resultados** (ver el paso 5). La conexión con Instagram no se pierde: queda guardada, cifrada, en el navegador. |
 | 750 horas gratis por mes | Alcanza para un servicio encendido todo el mes. Las horas apagado no cuentan. |
 
 Por todo esto, la configuración de Render ([`render.yaml`](../render.yaml)) activa el **modo de almacenamiento efímero** (`EPHEMERAL_STORAGE=1`):
@@ -27,6 +27,7 @@ Por todo esto, la configuración de Render ([`render.yaml`](../render.yaml)) act
 - Al terminar la animación aparece el botón **💾 Guardar resultado**, que baja el certificado PDF y el archivo de verificación.
 - Cada resultado que se abre queda copiado **en el navegador** (sin la lista de participantes ni los comentarios). Si el servidor ya no lo tiene, se sigue viendo desde **Mis sorteos**, en modo solo lectura.
 - El **enlace público** está desactivado: dejaría de funcionar en cuanto el servidor se apague.
+- La **conexión con Instagram** queda guardada en el navegador, cifrada, hasta 30 días: si el servidor se reinició, la app la recupera sola y no hay que volver a pasar por Meta.
 
 ---
 
@@ -161,7 +162,7 @@ En la app de Instagram del celular:
    - acepta los permisos. Solo son de lectura: Tómbola nunca publica ni borra nada.
 
    > Según Meta, quien prueba una app en desarrollo tiene que tener un rol en la app (por eso es *Instagram Tester*) y control total del portfolio que elige. Lo más simple es que cree uno propio en ese momento.
-3. Si deja la app quieta **más de 15 minutos**, el servidor se apaga y se borra la sesión. Al volver, la app le pide **reconectar**: es un toque y no pierde lo guardado en su navegador. Si estaba a mitad de configurar un sorteo, tiene que volver a importar los comentarios.
+3. Si deja la app quieta **más de 15 minutos**, el servidor se apaga y se borran los comentarios importados y los sorteos del servidor. **La conexión con Instagram no se pierde**: queda guardada, cifrada, en su navegador, y al volver entra directo, sin pasar por Meta (hasta 30 días después de conectar; después, Meta le pide confirmar de nuevo). Si estaba a mitad de configurar un sorteo, tiene que volver a importar los comentarios. En una compu compartida, conviene **Cerrar sesión** al terminar.
 4. **Al terminar la animación, tocar 💾 Guardar resultado.** Baja dos archivos: primero el **certificado PDF** y, con un **segundo toque**, el **archivo de verificación** (.json). Los navegadores piden un toque por cada descarga para no bloquear la segunda. Esos archivos son el respaldo definitivo.
 5. El resultado también queda guardado **en ese navegador**: desde **Mis sorteos** (o desde la portada, en “📱 Mis sorteos guardados”) se puede volver a ver aunque el servidor ya no lo tenga. En esa copia se pueden ver ganadores, suplentes, reglas y datos de integridad, copiar los ganadores y bajar las **imágenes para post e historia**. **No** se puede descalificar ni bajar el PDF o el archivo de verificación, porque eso necesita el servidor. Por eso conviene guardar el resultado apenas termina.
 6. La copia del navegador **no es un respaldo**: se pierde si borra los datos del navegador, si usa otro dispositivo o en modo incógnito. Safari, además, puede borrar los datos de sitios que no se visitan seguido. Lo que vale son los archivos descargados.
@@ -177,7 +178,7 @@ En la app de Instagram del celular:
 | “Tu cuenta es personal” | Falta el paso 4. |
 | “No elegiste ninguna cuenta de Instagram” | En la pantalla de Meta hay que marcar la cuenta de Instagram. Que vuelva a conectar. |
 | Tarda mucho en abrir | Es el arranque en frío: esperá alrededor de un minuto. |
-| “Tu sesión terminó” | El servidor se apagó o se reinició. Reconectá; los resultados guardados siguen en **Mis sorteos**. |
+| “Tu sesión terminó” | Cerró sesión, pasaron más de 30 días o usa otro navegador. Que vuelva a conectar; los resultados guardados siguen en **Mis sorteos**. |
 
 ---
 

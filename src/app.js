@@ -1,8 +1,9 @@
 import http from 'node:http';
+import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openDb } from './db.js';
-import { randomId, safeEqual, parseSignedRequest, redact } from './security.js';
+import { randomId, safeEqual, parseSignedRequest, redact, encrypt, decrypt } from './security.js';
 import { parseCookies, cookie, addCookie, readJson, readBody, send, redirect, serveStatic, createRateLimiter, securityHeaders } from './http.js';
 import { InstagramClient, shortcodeFromUrl } from './instagram.js';
 import { demoProvider, demoThumbSvg } from './demo.js';
@@ -18,6 +19,7 @@ const SHARED_DIR = path.join(ROOT, 'src', 'shared');
 
 const SESSION_COOKIE = 'tb_sid';
 const STATE_COOKIE = 'tb_oauth';
+const CONN_COOKIE = 'tb_conn';
 
 export function createApp(config, { fetch = globalThis.fetch, sleep, demo = {}, db = openDb(config.dbFile), log = console } = {}) {
   const ig = new InstagramClient(config, { fetch, sleep });
@@ -36,6 +38,54 @@ export function createApp(config, { fetch = globalThis.fetch, sleep, demo = {}, 
   const setSession = (res, accountId) => {
     const s = accounts.createSession(db, accountId, config.retention.sessionDays);
     addCookie(res, cookie(SESSION_COOKIE, s.sid, { maxAge: s.maxAge, secure: config.secureCookies }));
+    return s;
+  };
+
+  // ------------------------------------------------ saved connection (tb_conn)
+  // The Instagram connection is also kept in the browser, encrypted (AES-256-GCM with a key
+  // derived from TOKEN_ENCRYPTION_KEY) in an HttpOnly cookie. If the server loses its data
+  // (Render free plan), the next GET restores the account and a new session without going
+  // back to Meta. It lasts at most sessionDays from the original connection.
+  const connKey = Buffer.from(crypto.hkdfSync('sha256', config.encryptionKey, Buffer.alloc(0), 'tombola:tb_conn:v1', 32));
+  const connMaxMs = config.retention.sessionDays * 86_400_000;
+  const clearConn = (res) => addCookie(res, cookie(CONN_COOKIE, '', { maxAge: 0, secure: config.secureCookies }));
+
+  const writeConn = (res, account, token, issuedAt = Date.now()) => {
+    const until = Math.min(issuedAt + connMaxMs, account.token_expires_at);
+    if (until <= Date.now()) return clearConn(res);
+    const payload = {
+      v: 1, app: config.instagram.appId, login: config.instagram.login, iat: issuedAt,
+      uid: account.ig_user_id, sid: account.ig_scoped_id, u: account.username, t: account.account_type, p: account.picture_url,
+      tok: token, exp: account.token_expires_at,
+    };
+    addCookie(res, cookie(CONN_COOKIE, encrypt(connKey, JSON.stringify(payload)), { maxAge: (until - Date.now()) / 1000, secure: config.secureCookies }));
+  };
+
+  /** Decrypts and validates a tb_conn cookie; null if forged, from another app/login mode or expired. */
+  const readConn = (value) => {
+    try {
+      const d = JSON.parse(decrypt(connKey, value));
+      const now = Date.now();
+      const valid = d.v === 1 && d.app === config.instagram.appId && d.login === config.instagram.login
+        && typeof d.uid === 'string' && d.uid && typeof d.tok === 'string' && d.tok
+        && d.iat + connMaxMs > now && d.exp > now;
+      return valid ? d : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const isRevoked = (d) => db.prepare('SELECT 1 FROM revoked_connections WHERE meta_user_id IN (?, ?) AND revoked_at >= ?')
+    .get(String(d.uid), String(d.sid ?? d.uid), d.iat) !== undefined;
+
+  /** Rebuilds the account and a session from the cookie. Returns the auth context or null. */
+  const restoreConnection = (res, value) => {
+    const d = readConn(value);
+    if (!d || isRevoked(d)) { clearConn(res); return null; }
+    const profile = { userId: d.uid, scopedId: d.sid || null, username: String(d.u || ''), accountType: d.t || null, picture: d.p || null };
+    const accountId = accounts.upsertInstagramAccount(db, config.encryptionKey, profile, d.tok, (d.exp - Date.now()) / 1000);
+    const s = setSession(res, accountId);
+    return accounts.loadSession(db, s.sid);
   };
 
   const ipOf = (req) => (config.trustProxy ? String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() : '') || req.socket.remoteAddress || '?';
@@ -54,26 +104,39 @@ export function createApp(config, { fetch = globalThis.fetch, sleep, demo = {}, 
   const on = (method, pattern, handler, opts = {}) => routes.push({ method, re: new RegExp(`^${pattern}$`), handler, ...opts });
 
   // API (JSON, session required unless `public`)
-  on('GET', '/api/me', ({ auth }) => ({
+  on('GET', '/api/me', ({ res, auth, cookies }) => {
+    // Keep the saved connection in step with the server (e.g. after a token refresh), same expiry window.
+    if (auth?.account.kind === 'instagram' && auth.account.token_enc && cookies[CONN_COOKIE]) {
+      const d = readConn(cookies[CONN_COOKIE]);
+      const token = accounts.peekToken(config.encryptionKey, auth.account);
+      if (d && d.uid === auth.account.ig_user_id && token && d.tok !== token) writeConn(res, auth.account, token, d.iat);
+    }
+    return meView(auth);
+  }, { public: true });
+
+  const meView = (auth) => ({
     account: auth ? { username: auth.account.username, kind: auth.account.kind, accountType: auth.account.account_type, picture: auth.account.picture_url } : null,
     csrf: auth?.session.csrf || null,
     instagramEnabled: config.instagram.enabled,
     ephemeralStorage: config.ephemeralStorage,
-  }), { public: true });
+  });
 
   on('POST', '/api/demo/start', ({ res }) => {
+    clearConn(res);
     setSession(res, accounts.createDemoAccount(db));
     return { ok: true };
   }, { public: true });
 
   on('POST', '/api/logout', ({ res, cookies }) => {
     accounts.destroySession(db, cookies[SESSION_COOKIE]);
+    clearConn(res);
     addCookie(res, cookie(SESSION_COOKIE, '', { maxAge: 0, secure: config.secureCookies }));
     return { ok: true };
   });
 
   on('POST', '/api/account/delete', ({ res, auth }) => {
     accounts.deleteAccount(db, auth.account.id);
+    clearConn(res);
     addCookie(res, cookie(SESSION_COOKIE, '', { maxAge: 0, secure: config.secureCookies }));
     return { ok: true };
   });
@@ -199,6 +262,7 @@ export function createApp(config, { fetch = globalThis.fetch, sleep, demo = {}, 
       if (profile.accountType && !['BUSINESS', 'MEDIA_CREATOR', 'CREATOR'].includes(String(profile.accountType).toUpperCase())) return redirect(res, '/?error=personal');
       const accountId = accounts.upsertInstagramAccount(db, config.encryptionKey, profile, token, expiresIn);
       setSession(res, accountId);
+      writeConn(res, db.prepare('SELECT * FROM accounts WHERE id = ?').get(accountId), token);
       redirect(res, '/app');
     } catch (err) {
       log.warn?.('[oauth]', redact(err.message));
@@ -213,6 +277,8 @@ export function createApp(config, { fetch = globalThis.fetch, sleep, demo = {}, 
     const form = new URLSearchParams(await readBody(req, 16 * 1024));
     const data = parseSignedRequest(form.get('signed_request'), config.instagram.appSecret);
     if (!data?.user_id) return send(res, 400, { error: 'invalid signed_request' });
+    db.prepare('INSERT INTO revoked_connections (meta_user_id, revoked_at) VALUES (?, ?) ON CONFLICT(meta_user_id) DO UPDATE SET revoked_at = excluded.revoked_at')
+      .run(String(data.user_id), Date.now());
     const acc = accounts.findByMetaUserId(db, data.user_id);
     if (acc) accounts.deleteAccount(db, acc.id);
     if (!deleteData) return send(res, 200, { ok: true });
@@ -254,7 +320,9 @@ export function createApp(config, { fetch = globalThis.fetch, sleep, demo = {}, 
       }
 
       const cookies = parseCookies(req.headers.cookie);
-      const auth = accounts.loadSession(db, cookies[SESSION_COOKIE]);
+      let auth = accounts.loadSession(db, cookies[SESSION_COOKIE]);
+      // Only on GET: a restored session gets a new CSRF token, which the page reads from /api/me.
+      if (!auth && req.method === 'GET' && cookies[CONN_COOKIE] && config.instagram.enabled) auth = restoreConnection(res, cookies[CONN_COOKIE]);
       const ctx = { req, res, url, query: url.searchParams, params: route.re.exec(pathname).slice(1), cookies, auth, ip };
 
       if (isApi) {
@@ -276,6 +344,8 @@ export function createApp(config, { fetch = globalThis.fetch, sleep, demo = {}, 
     } catch (err) {
       if (!err.expose) log.error?.('[error]', redact(err.stack || err.message));
       if (res.headersSent) return res.end();
+      // The token was revoked or expired: forget the saved connection too.
+      if (err.code === 'reconnect') clearConn(res);
       const status = err.status || 500;
       const message = err.expose ? err.message : 'Ocurrió un error inesperado. Probá de nuevo.';
       if (pathname.startsWith('/api/')) send(res, status, { error: message, code: err.code });

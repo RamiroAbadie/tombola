@@ -95,14 +95,14 @@ export function privacyPage(cfg) {
 <li>Comentarios importados: se borran automáticamente ${r.commentsHours} horas después de la última importación.</li>
 <li>Sorteos (reglas, participantes y resultado): hasta que los borres, desconectes tu cuenta, o como máximo ${r.drawDays} días.</li>
 <li>Datos de la demostración: ${r.demoHours} horas.</li>
-<li>Token de acceso: cifrado (AES-256-GCM) y eliminado al desconectar o cuando vence.</li>
+<li>Token de acceso: cifrado (AES-256-GCM) y eliminado al desconectar o cuando vence. Una copia cifrada queda en una cookie de tu navegador (ver “Cookies”).</li>
 </ul>
 ${cfg.ephemeralStorage ? html`<p><strong>Almacenamiento temporal:</strong> en esta instancia todos los datos del servidor se borran cada vez que el servidor se reinicia, se actualiza o se apaga por inactividad (por ejemplo, tras unos minutos sin uso).</p>` : ''}
 <p>La app guarda en tu navegador una copia de cada resultado que abrís (ganadores, suplentes, reglas, totales y datos de integridad; nunca la lista de participantes ni los comentarios) para que puedas volver a verlo. Podés borrarla desde “Mis sorteos”.</p>
 <h2>Quién puede verlos</h2>
 <p>Solo vos, con tu sesión. Si decidís compartir el enlace público de un sorteo, se muestran ganadores, suplentes, reglas y totales; nunca los comentarios ni la lista completa de participantes. Podés desactivar el enlace cuando quieras.</p>
 <h2>Cookies</h2>
-<p>Usamos una única cookie técnica de sesión (y otra temporal durante la conexión con Instagram para prevenir ataques). No hay analítica ni rastreo.</p>
+<p>Usamos cookies técnicas, todas inaccesibles para el código de las páginas (<code>HttpOnly</code>): una de sesión; otra temporal durante la conexión con Instagram, para prevenir ataques; y, si conectás tu cuenta, una con tu conexión <strong>cifrada</strong> (AES-256-GCM, con una clave que solo tiene el servidor), para que no tengas que volver a conectar si el servidor se reinicia. Esta última dura como máximo ${cfg.retention.sessionDays} días y se borra al cerrar sesión, al borrar tus datos o si revocás el acceso. No hay analítica ni rastreo.</p>
 <h2>Tus derechos</h2>
 <p>Podés acceder, rectificar o eliminar tus datos. La forma más rápida de borrarlos es desde la app, con “Desconectar y borrar mis datos”. También podés quitar el acceso desde Instagram o escribirnos. Detalles en <a href="/eliminar-datos">Eliminar mis datos</a>.</p>
 <p>Si comentaste en una publicación sorteada y querés que se eliminen tus datos, contactá a quien organizó el sorteo o a ${contact}.</p>

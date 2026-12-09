@@ -50,6 +50,12 @@ export function upsertInstagramAccount(db, key, profile, token, expiresIn) {
   });
 }
 
+/** Decrypted token as stored, without checks or refresh (null if missing or unreadable). */
+export function peekToken(key, account) {
+  if (!account.token_enc) return null;
+  try { return decrypt(key, account.token_enc); } catch { return null; }
+}
+
 /** Decrypted access token; refreshed in the background of a request when it is old enough and close to expiring. */
 export async function getAccessToken(db, key, ig, account) {
   if (!account.token_enc) throw new HttpError(401, 'Volvé a conectar tu cuenta de Instagram.', 'reconnect');

@@ -4,8 +4,9 @@
 
 | Riesgo | Medida |
 |---|---|
-| Robo de tokens | Tokens de Instagram cifrados con AES-256-GCM (clave fuera de la base, `TOKEN_ENCRYPTION_KEY`). Se borran al desconectar o al vencer. Nunca llegan al navegador. |
+| Robo de tokens | Tokens de Instagram cifrados con AES-256-GCM (clave fuera de la base, `TOKEN_ENCRYPTION_KEY`). Se borran al desconectar o al vencer. Al navegador solo llega una copia **cifrada** (ver la fila siguiente). |
 | Robo de sesión | Cookie `HttpOnly`, `SameSite=Lax`, `Secure` con HTTPS. En la base solo se guarda el SHA-256 del identificador. Sesión nueva en cada conexión. |
+| Conexión guardada (`tb_conn`) | Para sobrevivir a un servidor que perdió sus datos, la conexión (token + perfil) viaja cifrada con AES-256-GCM en una cookie `HttpOnly`, `Secure`, `SameSite=Lax`. Clave derivada de `TOKEN_ENCRYPTION_KEY` con HKDF (separada de la del disco). Se acepta solo si descifra y autentica, coincide con la app y el modo de login, no pasó `SESSION_DAYS` desde la conexión original y el token no venció. Solo se restaura en GET (la sesión nueva trae su propio CSRF). Se borra al cerrar sesión, borrar datos, iniciar la demo o si Instagram rechaza el token. Los callbacks de desautorización y eliminación de Meta registran la revocación y anulan las cookies emitidas antes. Riesgo residual: quien copie la cookie de un navegador puede usar Tómbola como esa persona (igual que con la cookie de sesión), solo con permisos de lectura y hasta que venza. Cambiar `TOKEN_ENCRYPTION_KEY` invalida todas. |
 | CSRF | Token por sesión en cabecera `X-CSRF-Token` + verificación de `Origin` en toda solicitud que modifica datos. `SameSite=Lax`. |
 | OAuth | Parámetro `state` aleatorio en cookie de corta duración (10 min, solo en `/auth`), comparado en tiempo constante. Se verifica que se otorgó el permiso de comentarios y que la cuenta es profesional. |
 | XSS | El frontend nunca usa `innerHTML` con datos: todo texto va por nodos de texto. Páginas del servidor con escape de HTML. CSP estricta (`script-src 'self'`, sin inline), `X-Frame-Options: DENY`, `nosniff`. URLs filtradas (solo http/https). |

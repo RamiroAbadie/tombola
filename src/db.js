@@ -95,6 +95,13 @@ CREATE TABLE IF NOT EXISTS deletion_requests (
   created_at INTEGER NOT NULL,
   completed_at INTEGER
 );
+
+-- Meta deauthorize / data deletion: saved connections (tb_conn cookie) issued before this
+-- moment are not restored. meta_user_id is whatever id Meta sent (Instagram or scoped id).
+CREATE TABLE IF NOT EXISTS revoked_connections (
+  meta_user_id TEXT PRIMARY KEY,
+  revoked_at INTEGER NOT NULL
+);
 `;
 
 export function openDb(file) {
