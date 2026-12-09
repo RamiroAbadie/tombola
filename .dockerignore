@@ -1,0 +1,10 @@
+.git
+node_modules
+data
+test
+docs
+.env
+.env.*
+*.md
+*.log
+!LICENSE.md
