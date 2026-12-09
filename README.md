@@ -129,8 +129,13 @@ Recalcula los hashes, vuelve a ejecutar la selección a partir de la semilla y l
 ## Tests
 
 ```bash
-npm test
+npm test                   # unitarios + API
+npm run test:e2e:install   # una vez: Chromium para los tests de interfaz
+npm run check              # todo: cobertura mínima + tests de interfaz (escritorio y móvil)
+npm run test:e2e:ui        # tests de interfaz en modo interactivo
 ```
+
+Ningún test toca Instagram ni internet. Estrategia, mapa de tests y cómo escribir uno nuevo: [docs/TESTING.md](docs/TESTING.md). Todo cambio tiene que traer sus tests y pasar `npm run check`; CI lo verifica en cada push.
 
 Cubren: importación paginada (páginas superpuestas, hilos de respuestas, reintentos, errores de token, importaciones incompletas), detección de menciones y hashtags, duplicados, todas las reglas y sus combinaciones, cálculo de oportunidades, selección sin reemplazo, distribución ponderada, ganadores no repetidos, idempotencia con solicitudes concurrentes, aislamiento entre cuentas, OAuth (`state`, cancelación, código inválido), CSRF, cifrado de tokens, `signed_request` de Meta, integridad y detección de manipulación, enlace público sin datos privados, escape de HTML, eliminación de datos, URL y clave de Render, modo de almacenamiento efímero.
 

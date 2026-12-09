@@ -36,7 +36,7 @@ function seg(options, value, onChange) {
 }
 
 /** Free-text tags (users, words, hashtags...). */
-function chipsInput(list, onChange, { placeholder, prefix = '', normalize = (s) => s.trim(), suggestions = [] }) {
+function chipsInput(list, onChange, { placeholder, prefix = '', normalize = (s) => s.trim(), split = /[,\n]+/, suggestions = [] }) {
   const items = [...list];
   const box = h('div.chips-input');
   const input = h('input', { type: 'text', placeholder, enterkeyhint: 'done', 'aria-label': placeholder });
@@ -44,7 +44,7 @@ function chipsInput(list, onChange, { placeholder, prefix = '', normalize = (s) 
     mount(box, items.map((it, i) => h('span.tag', `${prefix}${it}`, h('button', { type: 'button', 'aria-label': `Quitar ${it}`, onclick: () => { items.splice(i, 1); render(); onChange(items); } }, '✕'))), input);
   };
   const add = (raw) => {
-    for (const part of String(raw).split(/[,\n]+/)) {
+    for (const part of String(raw).split(split)) {
       const v = normalize(part);
       if (v && !items.includes(v)) items.push(v);
     }
@@ -58,7 +58,7 @@ function chipsInput(list, onChange, { placeholder, prefix = '', normalize = (s) 
     if (e.key === 'Backspace' && !input.value && items.length) { items.pop(); render(); onChange(items); }
   });
   input.addEventListener('blur', () => { if (input.value.trim()) add(input.value); });
-  input.addEventListener('paste', (e) => { const t = e.clipboardData.getData('text'); if (/[,\n]/.test(t)) { e.preventDefault(); add(t); } });
+  input.addEventListener('paste', (e) => { const t = e.clipboardData.getData('text'); if (split.test(t)) { e.preventDefault(); add(t); } });
   render();
   return h('div', box, suggestions.length ? h('div.suggest', suggestions.map((s) => h('button', { type: 'button', onclick: () => add(s) }, `+ ${s}`))) : null);
 }
@@ -231,7 +231,8 @@ export async function setupView(view, mediaId) {
         h('div.rule.stack', h('div.lbl', 'Excluir comentarios con estas palabras'),
           chipsInput(rules.excludedWords, set('excludedWords'), { placeholder: 'Escribí y presioná Enter' })),
         h('div.rule.stack', h('div.lbl', 'Hashtags obligatorios', h('span.hint', 'Tienen que aparecer todos.')),
-          chipsInput(rules.requiredHashtags, set('requiredHashtags'), { placeholder: '#sorteo', prefix: '#', normalize: (s) => s.trim().replace(/^#+/, '').toLowerCase() })),
+          // Like Instagram, a hashtag ends at the first character that is not a letter, digit or "_" (#año-nuevo → #año).
+          chipsInput(rules.requiredHashtags, set('requiredHashtags'), { placeholder: '#sorteo', prefix: '#', split: /[\s,#]+/, normalize: (s) => (s.trim().match(/^[\p{L}\p{N}_]+/u)?.[0] || '').toLowerCase() })),
         h('div.rule.stack', h('div.lbl', 'Excluir usuarios', h('span.hint', 'También podés excluir desde la lista de participantes.')),
           chipsInput(rules.excludedUsers, (v) => { rules.excludedUsers = v; changed(); }, { placeholder: '@usuario', prefix: '@', normalize: (s) => s.trim().replace(/^@+/, '').toLowerCase().replace(/[^a-z0-9._]/g, '') }))),
       h('div.adv-group', h('h3', 'Fechas'),

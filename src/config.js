@@ -8,7 +8,8 @@ function loadDotEnv(file) {
   for (const line of fs.readFileSync(file, 'utf8').split(/\r?\n/)) {
     const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
     if (!m || process.env[m[1]] !== undefined) continue;
-    process.env[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2');
+    // Trailing spaces would silently break flags such as EPHEMERAL_STORAGE=1 or NODE_ENV=production.
+    process.env[m[1]] = m[2].trim().replace(/^(['"])(.*)\1$/, '$2');
   }
 }
 

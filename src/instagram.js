@@ -21,6 +21,8 @@ function classify(status, body) {
   if (RATE_LIMIT_CODES.has(code) || status === 429) return new ApiError(msg, { kind: 'rate_limit', code, status });
   if (e.is_transient || code === 1 || code === 2 || status >= 500) return new ApiError(msg, { kind: 'transient', code, status });
   if (code === 100 && /field/i.test(msg)) return new ApiError(msg, { kind: 'field', code, status });
+  // Deleted post, or one from another account: "Object with ID ... does not exist" (subcode 33).
+  if (code === 100 && (Number(e.error_subcode) === 33 || /does not exist/i.test(msg))) return new ApiError(msg, { kind: 'not_found', code, status });
   return new ApiError(msg, { kind: 'permanent', code, status });
 }
 

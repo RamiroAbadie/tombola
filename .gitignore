@@ -10,3 +10,10 @@ data/
 .DS_Store
 *.log
 coverage/
+playwright-report/
+test-results/
+blob-report/
+
+# Estado local del hook de Claude Code
+.claude/state/
+.claude/settings.local.json

@@ -5,7 +5,10 @@ export function parseCookies(header = '') {
   const out = {};
   for (const part of header.split(';')) {
     const i = part.indexOf('=');
-    if (i > 0) out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
+    if (i <= 0) continue;
+    // A badly encoded cookie (possibly set by another app on the same domain) is ignored
+    // instead of breaking every request.
+    try { out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim()); } catch { /* skip */ }
   }
   return out;
 }
@@ -61,7 +64,9 @@ const TYPES = {
 
 /** Serves a file from `root` if the URL path maps inside it. Returns false if not found. */
 export function serveStatic(req, res, root, urlPath) {
-  const file = path.join(root, path.normalize(decodeURIComponent(urlPath)).replace(/^([/\\])+/, ''));
+  let decoded;
+  try { decoded = decodeURIComponent(urlPath); } catch { return false; }
+  const file = path.join(root, path.normalize(decoded).replace(/^([/\\])+/, ''));
   if (!file.startsWith(root + path.sep)) return false;
   let stat;
   try { stat = fs.statSync(file); } catch { return false; }

@@ -301,9 +301,10 @@ export function createApp(config, { fetch = globalThis.fetch, sleep, demo = {}, 
 
     try {
       const ip = ipOf(req);
-      const route = routes.find((r) => r.method === req.method && r.re.test(pathname));
+      // HEAD is answered like GET for pages (uptime monitors often use HEAD on /healthz); Node drops the body.
+      const route = routes.find((r) => (r.method === req.method || (req.method === 'HEAD' && r.method === 'GET' && r.page)) && r.re.test(pathname));
       if (!route) {
-        if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 404, { error: 'No encontrado' });
+        if ((req.method !== 'GET' && req.method !== 'HEAD') || pathname.startsWith('/api/')) return send(res, 404, { error: 'No encontrado' });
         if (pathname === '/') return serveStatic(req, res, PUBLIC_DIR, 'index.html');
         if (pathname === '/app' || pathname.startsWith('/app/')) return serveStatic(req, res, PUBLIC_DIR, 'app.html');
         if (pathname.startsWith('/shared/') && serveStatic(req, res, SHARED_DIR, pathname.slice(8))) return;
